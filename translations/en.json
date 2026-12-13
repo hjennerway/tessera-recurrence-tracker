@@ -1,0 +1,25 @@
+{
+  "_meta": { "name": "English" },
+  "app": {
+    "name": "Recurrence Tracker",
+    "summary": "Shows recurring tasks and when they are next due.",
+    "tile_name": "Recurrence task",
+    "show_days_since": "Show days since",
+    "show_next_due": "Show next due",
+    "warning_threshold": "Warning threshold",
+    "due_threshold": "Due threshold"
+  },
+  "screen": {
+    "task": "Recurrence task",
+    "choose_task": "Choose a tracker sensor",
+    "waiting": "Waiting for Home Assistant",
+    "unavailable": "Unavailable",
+    "never": "Never",
+    "not_completed": "Not completed",
+    "one_day_ago": "1 day ago",
+    "days_ago": "{n} days ago",
+    "one_day_left": "1 day left",
+    "days_left": "{n} days left",
+    "due": "Due"
+  }
+}

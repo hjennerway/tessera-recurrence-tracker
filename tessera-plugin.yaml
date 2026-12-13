@@ -1,0 +1,36 @@
+id: recurrence_tracker
+version: 0.1.0
+api: "0.26"
+icon: calendar
+maintainer: hjennerway
+license: MIT
+stage: beta
+topics: [home, calendar]
+boards: any
+
+tiles:
+  - id: task
+    name: tile_name
+    sizes: { min: 1x1, max: 2x2 }
+    memory: 1100
+    domains: [sensor]
+    attributes: [task_name, frequency_days]
+    has_attributes: [task_name, frequency_days]
+    preview: { title: "{name}" }
+    options:
+      - { id: show_days_since, kind: toggle, label: show_days_since, default: true }
+      - { id: show_next_due, kind: toggle, label: show_next_due, default: true }
+      - id: warning_threshold
+        kind: number
+        label: warning_threshold
+        default: 40
+        min: 0
+        max: 100
+        unit: "%"
+      - id: due_threshold
+        kind: number
+        label: due_threshold
+        default: 80
+        min: 0
+        max: 100
+        unit: "%"
