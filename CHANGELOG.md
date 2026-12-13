@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Use the tile's **Name on screen** for its title and completion prompt, with the Home Assistant name as the fallback.
+
 ## 0.2.0
 
 - Tap a task tile to confirm completion and reset its last-completed date in Home Assistant.

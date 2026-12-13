@@ -7,7 +7,7 @@ Show a task from [Home Assistant Recurrence Tracker](https://github.com/hjennerw
 1. Extract the `recurrence_tracker` folder into Home Assistant's `config/tessera-plugins/` folder. The manifest should be at `config/tessera-plugins/recurrence_tracker/tessera-plugin.yaml`.
 2. In Tessera, open the screen's **Plugins** tab. Choose **Add with a link → Test a folder** and enter `/config/tessera-plugins/recurrence_tracker`. Select your screen, add the plugin as a test, then install it from the build queue. The screen needs Tessera plugin API 0.26 or later.
 3. Open the screen editor. In the **Plugins** library, add a **Recurrence task** tile and select one of your Recurrence Tracker sensors in the inspector. Repeat for each task you want on screen. Start with 1 × 1 tiles and use a wider tile for a long task name.
-4. In each tile's **Options**, switch **Show days since** and **Show next due** on or off independently. Both are on by default. The name comes from the Home Assistant sensor, and the next-due line shows the days remaining or **Due** once the interval has elapsed.
+4. Use **Name on screen** to set the title on the tile and in its completion prompt. When the field is blank, the screen uses the Home Assistant sensor name. In each tile's **Options**, switch **Show days since** and **Show next due** on or off independently. Both are on by default. The next-due line shows the days remaining or **Due** once the interval has elapsed.
 
 If the plugin is already installed from a folder, replace its files with the new version. Open **Recurrence Tracker** on the screen's **Plugins** tab and select **Build again**. Approve the new Home Assistant action permission if prompted.
 

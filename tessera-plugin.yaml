@@ -1,5 +1,5 @@
 id: recurrence_tracker
-version: 0.2.0
+version: 0.2.1
 api: "0.26"
 icon: calendar
 maintainer: hjennerway
@@ -19,7 +19,6 @@ tiles:
     domains: [sensor]
     attributes: [task_name, frequency_days]
     has_attributes: [task_name, frequency_days]
-    preview: { title: "{name}" }
     options:
       - { id: show_days_since, kind: toggle, label: show_days_since, default: true }
       - { id: show_next_due, kind: toggle, label: show_next_due, default: true }

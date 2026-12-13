@@ -126,6 +126,7 @@ class TaskTile : public tessera::Tile {
     width_ = context.width;
     height_ = context.height;
     entity_ = context.entity;
+    tile_name_ = context.name;
     warning_ = std::clamp(context.options["warning_threshold"] | 40.0, 0.0, 100.0);
     due_ = std::clamp(context.options["due_threshold"] | 80.0, warning_, 100.0);
 
@@ -145,11 +146,13 @@ class TaskTile : public tessera::Tile {
 
   void on_state(JsonObjectConst data) override {
     const auto attributes = data["attributes"].as<JsonObjectConst>();
-    const char *reported_name = data["name"] | "";
-    const char *task_name = attributes["task_name"] | "";
-    std::string name = reported_name;
-    if ((name.empty() || name == entity_) && *task_name) name = task_name;
-    if (name.empty()) name = entity_.empty() ? plugin_->text("task") : entity_;
+    std::string name = tile_name_.c_str();
+    if (name.empty()) {
+      name = data["name"] | "";
+      const char *task_name = attributes["task_name"] | "";
+      if ((name.empty() || name == entity_) && *task_name) name = task_name;
+      if (name.empty()) name = entity_.empty() ? plugin_->text("task") : entity_;
+    }
 
     const char *state = data["state"] | "";
     const double frequency = attributes["frequency_days"] | 0.0;
@@ -262,6 +265,7 @@ class TaskTile : public tessera::Tile {
 
   const RecurrenceTracker *plugin_;
   std::string entity_;
+  tessera::Text tile_name_;
   tessera::Text name_;
   double warning_ = 40;
   double due_ = 80;
