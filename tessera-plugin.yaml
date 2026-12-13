@@ -1,5 +1,5 @@
 id: recurrence_tracker
-version: 0.1.0
+version: 0.2.0
 api: "0.26"
 icon: calendar
 maintainer: hjennerway
@@ -7,6 +7,9 @@ license: MIT
 stage: beta
 topics: [home, calendar]
 boards: any
+
+permissions:
+  home_assistant_actions: [recurrence_tracker.mark_complete]
 
 tiles:
   - id: task

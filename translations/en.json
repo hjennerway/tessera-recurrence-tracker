@@ -2,7 +2,7 @@
   "_meta": { "name": "English" },
   "app": {
     "name": "Recurrence Tracker",
-    "summary": "Shows recurring tasks and when they are next due.",
+    "summary": "Shows recurring tasks, when they are next due, and lets you mark them done.",
     "tile_name": "Recurrence task",
     "show_days_since": "Show days since",
     "show_next_due": "Show next due",
@@ -20,6 +20,10 @@
     "days_ago": "{n} days ago",
     "one_day_left": "1 day left",
     "days_left": "{n} days left",
-    "due": "Due"
+    "due": "Due",
+    "confirm_task": "Mark {task} as done?",
+    "mark_done": "Mark done",
+    "cancel": "Cancel",
+    "send_failed": "Could not reach Home Assistant"
   }
 }

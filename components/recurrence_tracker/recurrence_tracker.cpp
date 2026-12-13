@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <utility>
 
 namespace esphome::recurrence_tracker {
 namespace {
@@ -19,6 +20,103 @@ CardColor progress_color(double elapsed_percent, double warning, double due) {
   if (elapsed_percent <= due) return CardColor::YELLOW;
   return CardColor::RED;
 }
+
+std::string fill_text(std::string text, const char *marker, const char *value) {
+  const auto position = text.find(marker);
+  if (position != std::string::npos) text.replace(position, std::strlen(marker), value);
+  return text;
+}
+
+class CompletePopup : public tessera::Popup {
+ public:
+  CompletePopup(const RecurrenceTracker *plugin, std::string entity, std::string question)
+      : plugin_(plugin), entity_(std::move(entity)), question_(std::move(question)) {}
+
+  void open(const tessera::PopupContext &context) override {
+    const int gap = ui::px(8);
+    const int body_height = ui::line_height(Font::BODY);
+    key_height_ = std::max(ui::mm(8.0f), body_height + 2 * gap);
+    const int prompt_width = std::max(1, context.width - context.corner);
+    const int prompt_limit = context.height - key_height_ - body_height - 2 * gap;
+
+    lv_point_t measured{};
+    lv_text_get_size(&measured, question_.c_str(), ui::font(Font::TITLE), 0, 0, prompt_width, LV_TEXT_FLAG_NONE);
+    const int prompt_height = std::max(ui::line_height(Font::TITLE), std::min<int>(measured.y, prompt_limit));
+    prompt_ = ui::text(context.parent, Font::TITLE, theme::INK);
+    lv_obj_set_size(prompt_, prompt_width, prompt_height);
+    ui::set_text(prompt_, question_);
+
+    width_ = context.width;
+    key_top_ = std::max(context.key, prompt_height) + gap;
+    cancel_width_ = (width_ - gap) / 2;
+    confirm_left_ = cancel_width_ + gap;
+    cancel_ = make_key(context.parent, 0, cancel_width_, "cancel", theme::KEY, theme::INK);
+    confirm_ = make_key(context.parent, confirm_left_, width_ - confirm_left_, "mark_done", theme::ACCENT, theme::ON_ACCENT);
+
+    error_ = ui::label(context.parent, Font::BODY, theme::INK);
+    lv_obj_set_pos(error_, 0, key_top_ + key_height_ + gap);
+    lv_obj_set_size(error_, width_, 0);
+    lv_obj_set_style_text_align(error_, LV_TEXT_ALIGN_CENTER, 0);
+  }
+
+  void on_tap() override {
+    const auto point = tessera::tap_point();
+    if (point.y < key_top_ || point.y >= key_top_ + key_height_) return;
+    if (point.x >= 0 && point.x < cancel_width_) {
+      tessera::close_popup(plugin_);
+      return;
+    }
+    if (point.x < confirm_left_ || point.x >= width_) return;
+
+    if (tessera::action("recurrence_tracker.mark_complete", entity_)) {
+      tessera::close_popup(plugin_);
+      return;
+    }
+    ui::set_text(error_, plugin_->text("send_failed"));
+    lv_obj_set_height(error_, ui::line_height(Font::BODY));
+  }
+
+  void on_theme() override {
+    ui::set_color(prompt_, theme::INK);
+    ui::set_fill(cancel_.background, tessera::Tone::NORMAL, theme::KEY);
+    ui::set_color(cancel_.label, theme::INK);
+    ui::set_fill(confirm_.background, tessera::Tone::NORMAL, theme::ACCENT);
+    ui::set_color(confirm_.label, theme::ON_ACCENT);
+    ui::set_color(error_, theme::INK);
+  }
+
+ private:
+  struct Key {
+    lv_obj_t *background;
+    lv_obj_t *label;
+  };
+
+  Key make_key(lv_obj_t *parent, int left, int width, const char *text, theme::Role fill, theme::Role ink) {
+    auto *background = ui::block(parent, fill);
+    lv_obj_set_pos(background, left, key_top_);
+    lv_obj_set_size(background, width, key_height_);
+    if constexpr (tessera::PLUGIN_API_MINOR >= 31) ui::takes_taps(background);
+    auto *label = ui::label(background, Font::BODY, ink);
+    lv_obj_set_width(label, width);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_center(label);
+    ui::set_text(label, plugin_->text(text));
+    return {background, label};
+  }
+
+  const RecurrenceTracker *plugin_;
+  std::string entity_;
+  std::string question_;
+  Key cancel_{};
+  Key confirm_{};
+  lv_obj_t *prompt_ = nullptr;
+  lv_obj_t *error_ = nullptr;
+  int width_ = 0;
+  int key_top_ = 0;
+  int key_height_ = 0;
+  int cancel_width_ = 0;
+  int confirm_left_ = 0;
+};
 
 class TaskTile : public tessera::Tile {
  public:
@@ -55,6 +153,9 @@ class TaskTile : public tessera::Tile {
 
     const char *state = data["state"] | "";
     const double frequency = attributes["frequency_days"] | 0.0;
+    const bool has_frequency = std::isfinite(frequency) && frequency > 0;
+    can_complete_ = !entity_.empty() && *state && std::strcmp(state, "unavailable") != 0 && has_frequency;
+    name_ = name.c_str();
     color_ = CardColor::NONE;
     if (!*state) {
       render_notice(name, entity_.empty() ? "choose_task" : "waiting");
@@ -65,7 +166,7 @@ class TaskTile : public tessera::Tile {
       render_notice(name, "unavailable");
       return;
     }
-    if (!std::isfinite(frequency) || frequency <= 0) {
+    if (!has_frequency) {
       render_notice(name, "choose_task");
       return;
     }
@@ -87,6 +188,14 @@ class TaskTile : public tessera::Tile {
     render(name, since, next_due);
   }
 
+  void on_tap() override {
+    if (!can_complete_) return;
+    auto question = fill_text(plugin_->text("confirm_task"), "{task}", name_.c_str());
+    tessera::show_popup(plugin_, [plugin = plugin_, entity = entity_, question = std::move(question)]() {
+      return new CompletePopup(plugin, entity, question);
+    });
+  }
+
   void on_theme() override {
     ui::set_card_color(color_);
     ui::set_color(name_label_, theme::INK);
@@ -99,10 +208,7 @@ class TaskTile : public tessera::Tile {
     if (days == 1) return plugin_->text(singular);
     char number[32];
     std::snprintf(number, sizeof(number), "%.15g", days);
-    std::string phrase = plugin_->text(plural);
-    const auto marker = phrase.find("{n}");
-    if (marker != std::string::npos) phrase.replace(marker, 3, number);
-    return phrase;
+    return fill_text(plugin_->text(plural), "{n}", number);
   }
 
   void render_notice(const std::string &name, const char *key) {
@@ -156,8 +262,10 @@ class TaskTile : public tessera::Tile {
 
   const RecurrenceTracker *plugin_;
   std::string entity_;
+  tessera::Text name_;
   double warning_ = 40;
   double due_ = 80;
+  bool can_complete_ = false;
   CardColor color_ = CardColor::NONE;
   int width_ = 0;
   int height_ = 0;

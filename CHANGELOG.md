@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Tap a task tile to confirm completion and reset its last-completed date in Home Assistant.
+
 ## 0.1.0
 
 - Added a tile for each Recurrence Tracker sensor, with its Home Assistant name and independent switches for Days since and Next due.
